@@ -22,7 +22,6 @@ export default function ProjectCaseStudy() {
   useEffect(() => {
     if (!validID) return;
     let cancelled = false;
-    setResult(null);
     async function fetchProject() {
       try {
         const { data, error } = await supabase.from('projects').select('*')

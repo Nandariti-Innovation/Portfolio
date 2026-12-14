@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import type { TemplateDefinition } from "@/features/homepageSections/templates";
@@ -21,20 +21,12 @@ const input = "mt-1.5 block w-full rounded-xl border border-gray-300 bg-white px
 const identifier = /^[a-z][a-z0-9_]{0,63}$/;
 
 export function TemplateDetailsDialog({ open, original, onOpenChange, onProceed }: Props) {
-  const [key, setKey] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [published, setPublished] = useState(true);
+  const [key, setKey] = useState(original?.template_key || "");
+  const [name, setName] = useState(original?.display_name || "");
+  const [description, setDescription] = useState(original?.description || "");
+  const [published, setPublished] = useState(original?.is_published ?? true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!open) return;
-    setKey(original?.template_key || "");
-    setName(original?.display_name || "");
-    setDescription(original?.description || "");
-    setPublished(original?.is_published ?? true);
-    setError("");
-  }, [open, original]);
 
   const proceed = () => {
     if (!identifier.test(key.trim())) { setError("Template key must start with a lowercase letter and contain only lowercase letters, numbers, or underscores."); return; }

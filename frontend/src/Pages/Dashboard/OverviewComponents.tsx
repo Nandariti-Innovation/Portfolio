@@ -41,12 +41,14 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
 
 export function DeviceCard({ items }: { items: BreakdownItem[] }) {
   const total = items.reduce((sum, item) => sum + item.value, 0);
+  const segments: string[] = [];
   let cursor = 0;
-  const stops = items.map((item, index) => {
+  for (const [index, item] of items.entries()) {
     const start = cursor;
     cursor += total ? item.value / total * 100 : 0;
-    return `${palette[index]} ${start}% ${cursor}%`;
-  }).join(', ');
+    segments.push(`${palette[index]} ${start}% ${cursor}%`);
+  }
+  const stops = segments.join(', ');
   return <section className={`${card} p-5`}>
     <h2 className="font-semibold text-gray-900 dark:text-white">Devices</h2><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Page views by device type</p>
     {total ? <div className="mt-6 flex items-center gap-6"><div className="grid h-28 w-28 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(${stops})` }}><div className="grid h-16 w-16 place-items-center rounded-full bg-white text-center dark:bg-gray-800"><span className="text-lg font-bold text-gray-900 dark:text-white">{total}</span></div></div><div className="min-w-0 flex-1 space-y-2.5">{items.map((item, index) => <div key={item.label} className="flex items-center justify-between gap-3 text-xs"><span className="flex min-w-0 items-center gap-2 text-gray-600 dark:text-gray-300"><i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: palette[index] }} /><span className="truncate capitalize">{item.label}</span></span><strong className="tabular-nums text-gray-900 dark:text-white">{Math.round(item.value / total * 100)}%</strong></div>)}</div></div> : <div className="pt-8"><EmptyData /></div>}

@@ -34,7 +34,6 @@ export function DeleteSectionDialog({ open, section, onOpenChange, onDeleted }: 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setImpact(null); setLoading(true); setDeleting(false); setCompletedStep(0); setConfirmation(""); setError("");
     const load = async () => {
       const { data, error: failure } = await supabase.rpc("get_homepage_section_deletion_impact", { p_section_key: section.section_key });
       if (cancelled) return;

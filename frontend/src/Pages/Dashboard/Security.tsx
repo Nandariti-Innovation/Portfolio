@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useAsyncLoad } from "@/Hooks/useAsyncLoad";
+import { useCallback, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Fingerprint, KeyRound, Laptop, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import supabase from "@/Superbase/client";
@@ -10,8 +11,8 @@ export default function Security({embedded=false}:{embedded?:boolean}){
  const[factors,setFactors]=useState<Factor[]>([]),[passkeys,setPasskeys]=useState<Passkey[]>([]),[enrollment,setEnrollment]=useState<{id:string;qr:string}|null>(null);
  const[code,setCode]=useState(""),[verifyId,setVerifyId]=useState<string|null>(null),[verifyCode,setVerifyCode]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const[remove,setRemove]=useState<{type:"factor"|"passkey";id:string;name:string}|null>(null),[editing,setEditing]=useState<string|null>(null),[friendlyName,setFriendlyName]=useState("");
- const load=useCallback(async()=>{const[f,p]=await Promise.all([supabase.auth.mfa.listFactors(),supabase.auth.passkey.list()]);if(f.error)setError(f.error.message);else setFactors(f.data.totp.filter(x=>x.status==="verified"));if(p.error)setError(p.error.message);else setPasskeys(p.data??[])},[]);
- useEffect(()=>{void load()},[load]);
+ const load=useCallback(async (signal?: AbortSignal) => {const[f,p]=await Promise.all([supabase.auth.mfa.listFactors(),supabase.auth.passkey.list()]);if(signal?.aborted)return;if(f.error)setError(f.error.message);else setFactors(f.data.totp.filter(x=>x.status==="verified"));if(p.error)setError(p.error.message);else setPasskeys(p.data??[])},[]);
+ useAsyncLoad(load);
  async function start(){setBusy(true);setError("");const r=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:`Authenticator ${factors.length+1}`});if(r.error)setError(r.error.message);else setEnrollment({id:r.data.id,qr:r.data.totp.qr_code});setBusy(false)}
  async function verifyEnrollment(e:FormEvent){e.preventDefault();if(!enrollment)return;setBusy(true);const r=await supabase.auth.mfa.challengeAndVerify({factorId:enrollment.id,code});if(r.error)setError(r.error.message);else{setEnrollment(null);setCode("");setNotice("Authenticator added.");await refresh();await load()}setBusy(false)}
  async function verifyExisting(e:FormEvent){e.preventDefault();if(!verifyId)return;setBusy(true);const r=await supabase.auth.mfa.challengeAndVerify({factorId:verifyId,code:verifyCode});if(r.error)setError(r.error.message);else{setVerifyId(null);setVerifyCode("");await refresh();if(active&&role!=="blank")navigate("/dashboard",{replace:true});else setNotice("Session verified.")}setBusy(false)}

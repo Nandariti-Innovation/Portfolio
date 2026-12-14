@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useAsyncLoad } from "@/Hooks/useAsyncLoad";
+import { useCallback, useState, type FormEvent } from "react";
 import { Plus, Shield, Trash2 } from "lucide-react";
 import supabase from "@/Superbase/client";
 import { ConfirmActionDialog } from "@/components/ConfirmActionDialog";
@@ -8,8 +9,8 @@ type Assignment = { role_key: string; permission_key: string };
 export default function UserRoles() {
   const [roles,setRoles]=useState<Role[]>([]),[permissions,setPermissions]=useState<Permission[]>([]),[assignments,setAssignments]=useState<Assignment[]>([]);
   const [key,setKey]=useState(""),[name,setName]=useState(""),[description,setDescription]=useState(""),[deleting,setDeleting]=useState<Role|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  const load=useCallback(async()=>{const [r,p,a]=await Promise.all([supabase.from("dashboard_roles").select("*").order("created_at"),supabase.from("dashboard_permissions").select("*").order("permission_key"),supabase.from("dashboard_role_permissions").select("*")]);const failure=r.error||p.error||a.error;if(failure)setError(failure.message);else{setRoles(r.data??[]);setPermissions(p.data??[]);setAssignments(a.data??[]);}},[]);
-  useEffect(()=>{void load()},[load]);
+  const load=useCallback(async (signal?: AbortSignal) => {const [r,p,a]=await Promise.all([supabase.from("dashboard_roles").select("*").order("created_at"),supabase.from("dashboard_permissions").select("*").order("permission_key"),supabase.from("dashboard_role_permissions").select("*")]);if(signal?.aborted)return;const failure=r.error||p.error||a.error;if(failure)setError(failure.message);else{setRoles(r.data??[]);setPermissions(p.data??[]);setAssignments(a.data??[]);}},[]);
+  useAsyncLoad(load);
   async function run(work:()=>PromiseLike<{error: {message:string}|null}>){setBusy(true);setError("");const result=await work();if(result.error)setError(result.error.message);else await load();setBusy(false);}
   async function create(event:FormEvent){event.preventDefault();await run(()=>supabase.from("dashboard_roles").insert({role_key:key,display_name:name,description}));setKey("");setName("");setDescription("");}
   return <div className="space-y-5 text-gray-900 dark:text-white"><header><h1 className="text-3xl font-bold">Roles & permissions</h1><p className="mt-1 text-sm text-gray-500">Create dashboard roles and choose the sections each role can access.</p></header>
