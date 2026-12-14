@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from "react";
-import { VisitorTracker } from "@/components/VisitorTracker";
+import { VisitorTracker } from "@/Components/VisitorTracker";
 import {
   Navigate,
   Route,
@@ -7,127 +7,42 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useSelector } from "react-redux";
-import { RootState } from "@/StateManagement/Redux/reduxStore";
-import { Header } from "@/Layouts/Header";
-import { Sidebar } from "@/Layouts/Sidebar";
-import { useContactModal } from "@/hooks/useContactModal";
+import { useContactModal } from "@/Hooks/useContactModal";
 
 const HomePage = lazy(() => import("@/Pages/Home"));
-const ProjectPage = lazy(() => import("@/Pages/ProjectPage"));
 const CaseStudy = lazy(() => import("@/Pages/CaseStudy"));
-const Sitemap = lazy(() => import("@/Pages/Sitemap"));
-const Auth = lazy(() => import("@/Pages/Auth"));
-const Dashboard = lazy(() => import("@/Pages/Dashboard"));
-const DashboardStorage = lazy(() => import("@/Pages/Dashboard/Storage"));
-const DashboardProjects = lazy(() => import("@/Pages/Dashboard/Projects"));
-const DashboardExperience = lazy(() => import("@/Pages/Dashboard/Experience"));
-const DashboardQueries = lazy(() => import("@/Pages/Dashboard/Queries"));
-const DashboardBlogs = lazy(() => import("@/Pages/Dashboard/Blogs"));
-const BlogEditor = lazy(() => import("@/Pages/Dashboard/Blogs/BlogEditor"));
-const BlogPreview = lazy(() => import("@/Pages/Dashboard/Blogs/BlogPreview"));
-const Settings = lazy(() =>
-  import("@/Pages/Settings").then((module) => ({ default: module.Settings })),
+const ProjectPage = lazy(() =>
+  import("./ProjectRoutes").then((module) => ({ default: module.ProjectArchiveRoute })),
 );
+const Sitemap = lazy(() =>
+  import("./ProjectRoutes").then((module) => ({ default: module.SitemapRoute })),
+);
+const DashboardRouter = lazy(() => import("./DashboardRouter"));
+const Invite = lazy(() => import("@/Pages/Auth/Invite"));
+const ForgotPassword = lazy(() => import("@/Pages/Auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("@/Pages/Auth/ResetPassword"));
 
-export const Router = ({ pageDataLoading }: { pageDataLoading: boolean }) => {
+export const Router = () => {
   const location = useLocation();
 
   return (
     <>
       <VisitorTracker />
-      <RouteErrorBoundary key={location.pathname}>
+      <RouteErrorBoundary
+        key={location.pathname.startsWith("/dashboard") ? "dashboard" : location.pathname}
+      >
         <Suspense fallback={<RouteFallback />}>
           <Routes>
-          <Route index element={<HomePage pageDataLoading={pageDataLoading} />} />
-          <Route path="project" element={<Navigate to="/projects" replace />} />
-          <Route path="projects" element={<ProjectPage />} />
-          <Route path="project/:projectID" element={<CaseStudy />} />
-          <Route path="sitemap" element={<Sitemap />} />
-          <Route path="contact" element={<ContactModalRoute />} />
-          <Route path="dashboard">
-            <Route path="auth" element={<Auth />} />
-            <Route
-              path="queries"
-              element={
-                <PrivateRouter>
-                  <DashboardQueries />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              index
-              element={
-                <PrivateRouter>
-                  <Dashboard />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="media"
-              element={
-                <PrivateRouter>
-                  <DashboardStorage />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="projects"
-              element={
-                <PrivateRouter>
-                  <DashboardProjects />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="experience"
-              element={
-                <PrivateRouter>
-                  <DashboardExperience />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="blogs"
-              element={
-                <PrivateRouter>
-                  <DashboardBlogs />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="blogs/new"
-              element={
-                <PrivateRouter>
-                  <BlogEditor />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="blogs/:blogId/edit"
-              element={
-                <PrivateRouter>
-                  <BlogEditor />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="blogs/:blogId/preview"
-              element={
-                <PrivateRouter>
-                  <BlogPreview />
-                </PrivateRouter>
-              }
-            />
-            <Route
-              path="setting"
-              element={
-                <PrivateRouter>
-                  <Settings />
-                </PrivateRouter>
-              }
-            />
-            </Route>
+            <Route index element={<HomePage />} />
+            <Route path="project" element={<Navigate to="/projects" replace />} />
+            <Route path="projects" element={<ProjectPage />} />
+            <Route path="project/:projectID" element={<CaseStudy />} />
+            <Route path="sitemap" element={<Sitemap />} />
+            <Route path="contact" element={<ContactModalRoute />} />
+            <Route path="auth/invite" element={<Invite />} />
+            <Route path="auth/forgot-password" element={<ForgotPassword />} />
+            <Route path="auth/reset-password" element={<ResetPassword />} />
+            <Route path="dashboard/*" element={<DashboardRouter />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
@@ -138,6 +53,7 @@ export const Router = ({ pageDataLoading }: { pageDataLoading: boolean }) => {
 
 interface RouteErrorBoundaryProps {
   children: React.ReactNode;
+  fallback?: React.ReactNode;
 }
 
 interface RouteErrorBoundaryState {
@@ -159,7 +75,7 @@ class RouteErrorBoundary extends React.Component<
   }
 
   render() {
-    if (this.state.error) return <RouteErrorFallback />;
+    if (this.state.error) return this.props.fallback ?? <RouteErrorFallback />;
     return this.props.children;
   }
 }
@@ -211,9 +127,7 @@ const RouteErrorFallback = () => (
 const NotFound = () => (
   <main className="grid min-h-screen place-items-center bg-background px-6 text-center text-gray-900 dark:bg-darkthemebg dark:text-white">
     <div>
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">
-        404
-      </p>
+      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">404</p>
       <h1 className="mt-3 text-3xl font-bold">Page not found</h1>
       <p className="mt-3 text-sm text-gray-500 dark:text-gray-300">
         The page you requested does not exist.
@@ -239,22 +153,3 @@ const ContactModalRoute = () => {
 
   return null;
 };
-
-const PrivateRouter: React.FC<PrivateRouterProps> = ({ children }) => {
-  const { isAuth } = useSelector((state: RootState) => state.authentication);
-
-  if (isAuth == false) return <Auth />;
-  return (
-    <div className="w-screen h-dvh overflow-hidden">
-      <Header />
-      <div className="dashboard-content flex w-full items-center h-[calc(100vh-var(--spacing-navbar))]">
-        <Sidebar />
-        {children}
-      </div>
-    </div>
-  );
-};
-
-interface PrivateRouterProps {
-  children: React.ReactNode;
-}
