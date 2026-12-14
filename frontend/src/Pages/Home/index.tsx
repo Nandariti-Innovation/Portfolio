@@ -1,20 +1,20 @@
 import { lazy, Suspense, useCallback, useRef, useState } from "react";
-import { Navigation } from "@/Components/Navigation";
-import { Hero } from "@/Components/sections/Hero";
-import { useScrollProgress } from "@/Hooks/useScrollProgress";
+import { Navigation } from "@/components/Navigation";
+import { Hero } from "@/components/sections/Hero";
+import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { useFetchHomePage } from "@/Hooks/FetchHomePage";
 
 const PortfolioScene = lazy(() =>
-  import("@/Components/scene/PortfolioScene").then((module) => ({ default: module.PortfolioScene })),
+  import("@/components/scene/PortfolioScene").then((module) => ({ default: module.PortfolioScene })),
 );
 const About = lazy(() =>
-  import("@/Components/sections/About").then((module) => ({ default: module.About })),
+  import("@/components/sections/About").then((module) => ({ default: module.About })),
 );
 const DynamicSections = lazy(() =>
-  import("@/Components/sections/DynamicSections").then((module) => ({ default: module.DynamicSections })),
+  import("@/components/sections/DynamicSections").then((module) => ({ default: module.DynamicSections })),
 );
 const Contact = lazy(() =>
-  import("@/Components/sections/Contact").then((module) => ({ default: module.Contact })),
+  import("@/components/sections/Contact").then((module) => ({ default: module.Contact })),
 );
 
 const App = () => {
