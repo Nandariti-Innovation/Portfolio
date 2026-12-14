@@ -1,0 +1,32 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Deepanshu Gulia",
+  "url": "https://deepanshugulia.in",
+  "image": "https://nwacsfxeexspkaspjwjd.supabase.co/storage/v1/object/public/portfolio/avatar.webp",
+  "jobTitle": "Application Developer",
+  "sameAs": [
+    "https://github.com/deepu2560",
+    "https://www.linkedin.com/in/deepanshu-gulia/",
+    "https://x.com/deepanshugulia"
+  ],
+  "description": "Portfolio of Deepanshu Gulia, an application developer specializing in React.js, React Native, Three.js, and robotics software solutions.",
+  "email": "deepanshugulia.work@gmail.com",
+  "knowsAbout": [
+    "React.js",
+    "React Native",
+    "Three.js",
+    "Application Development",
+    "Frontend Development",
+    "MERN Stack Developer",
+    "Backend Development",
+    "Node.js",
+    "JavaScript",
+    "TypeScript",
+    "Full Stack Development"
+  ],
+  "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "India"
+  }
+}

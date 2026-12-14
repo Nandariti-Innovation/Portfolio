@@ -49,15 +49,15 @@ async function requestHomepagePayload(): Promise<HomepagePayload> {
   if (homepageRequest) return homepageRequest;
 
   homepageRequest = (async () => {
-    const configuredEndpoint = import.meta.env.VITE_HOMEPAGE_API_URL?.trim();
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/$/, "");
-    const publicKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+    const configuredEndpoint = process.env.NEXT_PUBLIC_HOMEPAGE_API_URL?.trim();
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+    const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
     const directSupabase = !configuredEndpoint;
 
     if (directSupabase && (!supabaseUrl || !publicKey)) {
       throw new Error(
-        "Homepage data source is not configured. Set VITE_SUPABASE_URL and " +
-        "VITE_SUPABASE_ANON_KEY before creating the production build.",
+        "Homepage data source is not configured. Set NEXT_PUBLIC_SUPABASE_URL and " +
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY before creating the production build.",
       );
     }
 

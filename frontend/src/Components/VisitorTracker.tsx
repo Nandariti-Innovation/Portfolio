@@ -1,3 +1,4 @@
+import supabase from "@/Superbase/client";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { attachResumeTracking, setVisitorRoute } from "@/Utils/visitorTracking";
@@ -20,10 +21,22 @@ function afterInitialRender(callback: () => void) {
 export function VisitorTracker() {
   const { pathname, search } = useLocation();
 
-  useEffect(
-    () => afterInitialRender(() => setVisitorRoute(pathname, search)),
-    [pathname, search],
-  );
+  useEffect(() => {
+    let cancel: (() => void) | undefined;
+    // Supabase emits INITIAL_SESSION when it has restored the browser session.
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      cancel?.();
+      if (session) {
+        setVisitorRoute(pathname, search, true);
+      } else {
+        cancel = afterInitialRender(() => setVisitorRoute(pathname, search, false));
+      }
+    });
+    return () => {
+      cancel?.();
+      data.subscription.unsubscribe();
+    };
+  }, [pathname, search]);
 
   useEffect(() => {
     let detach: (() => void) | undefined;

@@ -51,7 +51,7 @@ function locationData(): Promise<LocationData> {
   const sessionId = session?.id || '';
   if (geoSessionId !== sessionId) { geo = null; geoRetryAt = 0; geoSessionId = sessionId; }
   if (geo) return geo;
-  const url = import.meta.env.VITE_VISITOR_GEO_URL?.trim();
+  const url = process.env.NEXT_PUBLIC_VISITOR_GEO_URL?.trim();
   if (!url) return Promise.resolve({ ...emptyLocation, geo_details: { geo_status: 'not_configured' } });
   try {
     const cached = JSON.parse(read(sessionStorage, 'portfolio_geo') || 'null');
@@ -139,8 +139,9 @@ async function trackEvent(action: 'page_view' | 'resume_view') {
     // Dashboard navigation or login can happen during geolocation. Discard in that case.
     if (!enabled || isDashboardRoute(location.pathname)) return;
     const { geo_details, ...locationColumns } = locationInfo;
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const publicKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !publicKey) return;
     const response = await fetch(`${supabaseUrl}/rest/v1/visitor_logs`, {
       method: 'POST',
       credentials: 'omit',
@@ -157,9 +158,9 @@ async function trackEvent(action: 'page_view' | 'resume_view') {
   } catch { /* Analytics must never interrupt the website. */ }
 }
 
-export function setVisitorRoute(path: string, search: string) {
-  const permitted = !isDashboardRoute(path)
-    && (!import.meta.env.DEV || import.meta.env.VITE_TRACK_VISITORS_IN_DEV === 'true');
+export function setVisitorRoute(path: string, search: string, authenticated: boolean) {
+  const permitted = !authenticated && !isDashboardRoute(path)
+    && (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_TRACK_VISITORS_IN_DEV === 'true');
   if (!permitted) { enabled = false; current = null; return; }
   enabled = true;
   if (current?.page === path) return; // Strict Mode and hash changes do not duplicate page views.

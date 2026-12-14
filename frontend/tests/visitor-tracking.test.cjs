@@ -7,8 +7,8 @@ const { webcrypto } = require('node:crypto');
 function fixture() {
  const rows=[]; const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)}};
  const location={pathname:'/',origin:'https://portfolio.example',href:'https://portfolio.example/'};
- const code=transformSync(readFileSync('src/utils/visitorTracking.ts','utf8'),{loader:'ts',format:'cjs',define:{'import.meta.env.DEV':'false','import.meta.env.VITE_VISITOR_GEO_URL':'""','import.meta.env.VITE_TRACK_VISITORS_IN_DEV':'"false"'}}).code;
- const m={exports:{}};vm.runInNewContext(code,{module:m,exports:m.exports,require:()=>({__esModule:true,default:{from:()=>({insert:async row=>{rows.push(row);return {error:null}}})}}),crypto:webcrypto,localStorage:memory(),sessionStorage:memory(),location,navigator:{userAgent:'Chrome/120 Windows',language:'en-IN'},window:{innerWidth:1200,innerHeight:800},document:{referrer:'https://linkedin.com/feed?secret=1',visibilityState:'visible'},performance,URL,URLSearchParams,console,AbortSignal});
+ const code=transformSync(readFileSync('src/Utils/visitorTracking.ts','utf8'),{loader:'ts',format:'cjs',define:{'process.env.NODE_ENV':'"production"','process.env.NEXT_PUBLIC_VISITOR_GEO_URL':'""','process.env.NEXT_PUBLIC_TRACK_VISITORS_IN_DEV':'"false"'}}).code;
+ const m={exports:{}};vm.runInNewContext(code,{module:m,exports:m.exports,process:{env:{NEXT_PUBLIC_SUPABASE_URL:'https://db.example',NEXT_PUBLIC_SUPABASE_ANON_KEY:'test'}},fetch:async(url,options)=>{rows.push(JSON.parse(options.body));return {ok:true}},crypto:webcrypto,localStorage:memory(),sessionStorage:memory(),location,navigator:{userAgent:'Chrome/120 Windows',language:'en-IN'},window:{innerWidth:1200,innerHeight:800},document:{referrer:'https://linkedin.com/feed?secret=1',visibilityState:'visible'},performance,URL,URLSearchParams,console,AbortSignal});
  return {api:m.exports,rows,location};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));

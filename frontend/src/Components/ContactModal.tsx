@@ -44,8 +44,8 @@ export function ContactModal({ onClose }: { onClose: () => void }) {
         if (!globalThis.crypto?.randomUUID) throw new Error('Please open this page over HTTPS or localhost to submit your enquiry.');
         submission.current = { fingerprint, id: crypto.randomUUID() };
       }
-      const base = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
-      const publicKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+      const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!base || !publicKey) throw new Error('The contact form is not configured yet. Please try again later.');
       const response = await fetch(`${base}/functions/v1/portfolio-contact`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', apikey: publicKey },
