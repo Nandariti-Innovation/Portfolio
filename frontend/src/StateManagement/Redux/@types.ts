@@ -16,6 +16,7 @@ export type SkillsItem = {
 
 export type ProjectItem = {
   project_id?: number;
+  case_study_template_key?: string | null;
   project_name: string;
   project_image: string;
   project_features: string[];
@@ -56,13 +57,10 @@ export type HeroSectionType = {
   hero_last_name: string;
   hero_other_words: string[];
   hero_greeting: string;
-};
-
-export type ServiceItem = {
-  services_id: string;
-  service_image: string;
-  service_link: string | null;
-  service_name: string;
+  hero_misc: Record<
+    string,
+    string | number | Record<string, string | number> | HeadingType
+  >;
 };
 
 export type SocialItem = {
@@ -77,6 +75,7 @@ export type FooterSectionType = {
   footer_qr_svg: string;
   footer_email: string;
   footer_address: string;
+  footer_heading: HeadingEmphasisType;
 };
 
 export type ExperienceType = {
@@ -92,23 +91,24 @@ export type ExperienceType = {
   work_short_description: string;
 };
 
-export type MentorshipType = {
-  mentor_title: string;
-  mentor_image: string;
-  mentor_description: string;
-  mentor_link: string;
-  mentor_button: string;
-  mentor_projects_no: number;
-  mentor_sessions_no: number;
-  mentor_projects_text: string;
-  mentor_sessions_text: string;
-};
-
-export type SettingsType = {
+export type SettingsType<TSettingObject = unknown> = {
   setting_id: number;
   setting_name: string;
-  setting_object: Record<
-    string,
-    string | number | Record<string, string | number>
-  >;
+  setting_object: TSettingObject;
+  schema_version: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type HeadingEmphasisType = {
+  index: string;
+  eyebrow: string;
+  title_line: string;
+  title_emphasis: string;
+};
+
+export type HeadingType = {
+  index: string;
+  eyebrow: string;
+  title: string;
 };

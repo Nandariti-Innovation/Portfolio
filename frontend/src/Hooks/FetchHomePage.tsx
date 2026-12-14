@@ -1,63 +1,143 @@
-import { AppDispatch } from "@/StateManagement/Redux/reduxStore";
-import { setExperienceData } from "@/StateManagement/Redux/slices/experience";
+import type { AppDispatch } from "@/StateManagement/Redux/reduxStore";
 import { updateFooterSection } from "@/StateManagement/Redux/slices/footer";
 import { updateHeroSection } from "@/StateManagement/Redux/slices/herosection";
-import { setMentorshipData } from "@/StateManagement/Redux/slices/mentorship";
+import { setHomepageSections } from "@/StateManagement/Redux/slices/homepageSections";
 import { setNavbarData } from "@/StateManagement/Redux/slices/navbar";
-import { setFeatureProjectdata } from "@/StateManagement/Redux/slices/projects";
-import { updateServices } from "@/StateManagement/Redux/slices/services";
 import { addSkills } from "@/StateManagement/Redux/slices/skills";
 import { updateSocialList } from "@/StateManagement/Redux/slices/socials";
-import { setSettingData } from "@/StateManagement/Redux/slices/settings";
-import { setHomepageBlogs, type HomepageBlog } from "@/StateManagement/Redux/slices/homepageBlogs";
-import supabase from "@/Superbase/client";
-import { useCallback, useState } from "react";
+import type { DynamicHomepage } from "@/features/homepageSections/templates";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
+
+const CACHE_KEY = "portfolio-homepage-payload-v2";
+const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+const MEMORY_FRESHNESS = 60 * 1000;
+
+type CachedPayload = {
+  cachedAt: number;
+  payload: HomepagePayload;
+};
+
+let memoryCache: CachedPayload | null = null;
+let homepageRequest: Promise<HomepagePayload> | null = null;
+
+function readBrowserCache(): CachedPayload | null {
+  if (memoryCache && Date.now() - memoryCache.cachedAt <= CACHE_MAX_AGE) return memoryCache;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CACHE_KEY) || "null") as CachedPayload | null;
+    if (!parsed?.payload || Date.now() - parsed.cachedAt > CACHE_MAX_AGE) return null;
+    memoryCache = parsed;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeBrowserCache(payload: HomepagePayload) {
+  memoryCache = { cachedAt: Date.now(), payload };
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(memoryCache));
+  } catch {
+    // The in-memory cache still protects this session when storage is unavailable.
+  }
+}
+
+async function requestHomepagePayload(): Promise<HomepagePayload> {
+  if (memoryCache && Date.now() - memoryCache.cachedAt <= MEMORY_FRESHNESS) {
+    return memoryCache.payload;
+  }
+  if (homepageRequest) return homepageRequest;
+
+  homepageRequest = (async () => {
+    const configuredEndpoint = import.meta.env.VITE_HOMEPAGE_API_URL?.trim();
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/$/, "");
+    const publicKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+    const directSupabase = !configuredEndpoint;
+
+    if (directSupabase && (!supabaseUrl || !publicKey)) {
+      throw new Error(
+        "Homepage data source is not configured. Set VITE_SUPABASE_URL and " +
+        "VITE_SUPABASE_ANON_KEY before creating the production build.",
+      );
+    }
+
+    const endpoint = configuredEndpoint || `${supabaseUrl}/rest/v1/rpc/get_homepage_payload`;
+    const headers = new Headers({ Accept: "application/json" });
+    if (directSupabase) {
+      headers.set("apikey", publicKey!);
+      headers.set("Authorization", `Bearer ${publicKey}`);
+      headers.set("Content-Type", "application/json");
+    }
+    const response = await fetch(endpoint, {
+      method: directSupabase ? "POST" : "GET",
+      headers,
+      body: directSupabase ? "{}" : undefined,
+      credentials: "omit",
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) throw new Error(`Homepage request failed with HTTP ${response.status}`);
+
+    const contentType = response.headers.get("content-type")?.toLowerCase() || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error(
+        `Homepage API returned ${contentType || "an unknown content type"} instead of JSON. ` +
+        "Verify the build-time API configuration and endpoint response.",
+      );
+    }
+
+    const payload = await response.json() as HomepagePayload | null;
+    if (!payload || typeof payload !== "object") throw new Error("No homepage data returned.");
+    writeBrowserCache(payload);
+    return payload;
+  })().finally(() => {
+    homepageRequest = null;
+  });
+
+  return homepageRequest;
+}
+
+function applyHomepagePayload(dispatch: AppDispatch, payload: HomepagePayload) {
+  dispatch(addSkills(payload.skills || []));
+  dispatch(setNavbarData(payload.navbar || []));
+  if (payload.home_hero?.[0]) dispatch(updateHeroSection(payload.home_hero[0]));
+  if (payload.footer?.[0]) dispatch(updateFooterSection(payload.footer[0]));
+  dispatch(updateSocialList(payload.social || []));
+  dispatch(setHomepageSections(payload.dynamic_sections || { sections: [], templates: {} }));
+}
 
 export const useFetchHomePage = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const [pageDataLoading, setPageDataLoading] = useState(true);
+  const cached = useRef(readBrowserCache());
+  const [pageDataLoading, setPageDataLoading] = useState(!cached.current);
 
-  const fetchHomePageData = useCallback(async () => {
-    setPageDataLoading(true);
-    try {
-      const { data, error } = await supabase.rpc("get_homepage_payload");
-      if (error) throw error;
+  useEffect(() => {
+    let active = true;
+    if (cached.current) applyHomepagePayload(dispatch, cached.current.payload);
 
-      const responseData = data as HomepagePayload | null;
-      if (!responseData) throw new Error("No homepage data returned.");
+    void requestHomepagePayload()
+      .then((payload) => {
+        if (active) applyHomepagePayload(dispatch, payload);
+      })
+      .catch((error: unknown) => {
+        if (!cached.current) console.error("Error fetching homepage data:", error);
+      })
+      .finally(() => {
+        if (active) setPageDataLoading(false);
+      });
 
-      dispatch(addSkills(responseData.skills || []));
-      dispatch(setNavbarData(responseData.navbar || []));
-      if (responseData.home_hero?.[0]) dispatch(updateHeroSection(responseData.home_hero[0]));
-      dispatch(updateServices(responseData.services || []));
-      if (responseData.footer?.[0]) dispatch(updateFooterSection(responseData.footer[0]));
-      dispatch(updateSocialList(responseData.social || []));
-      dispatch(setExperienceData(responseData.work_experience || []));
-      if (responseData.mentorship?.[0]) dispatch(setMentorshipData(responseData.mentorship[0]));
-      dispatch(setFeatureProjectdata(responseData.projects || []));
-      dispatch(setSettingData(responseData.settings || []));
-      dispatch(setHomepageBlogs(responseData.blogs || []));
-    } catch (error) {
-      console.error("Error fetching homepage data:", error);
-    } finally {
-      setPageDataLoading(false);
-    }
+    return () => {
+      active = false;
+    };
   }, [dispatch]);
 
-  return { fetchHomePageData, pageDataLoading };
+  return { pageDataLoading };
 };
 
 type HomepagePayload = {
   navbar?: unknown[];
   home_hero?: unknown[];
-  services?: unknown[];
   footer?: unknown[];
   social?: unknown[];
-  work_experience?: unknown[];
-  mentorship?: unknown[];
-  projects?: unknown[];
-  settings?: unknown[];
   skills?: unknown[];
-  blogs?: HomepageBlog[];
+  dynamic_sections?: DynamicHomepage;
 };

@@ -1,6 +1,5 @@
-import supabase from "@/Superbase/client";
 import { HeroSectionType } from "../@types";
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 
 interface HeroSectionState {
   loading: boolean;
@@ -9,19 +8,23 @@ interface HeroSectionState {
 }
 
 const dummyData: HeroSectionType = {
-  hero_name: "Deepanshu Gulia",
-  hero_designation: ["Software Engineer", "Automation", "AI Engineer"],
-  hero_image:
-    "https://nwacsfxeexspkaspjwjd.supabase.co/storage/v1/object/public/portfolio/herophoto.webp",
-  hero_description:
-    "I am a Full Stack Developer specializing in the MERN stack. With over one year of professional experience and a portfolio of successful live projects, I have a strong foundation in frontend and backend technologies, including HTML, CSS, JavaScript, React.js, Node.js, and MongoDB.",
-  hero_short_description:
-    "I build interactive experiences where code, creativity and the physical world meet.",
+  hero_name: "DUMMY",
+  hero_designation: ["DUMMY", "DUMMY", "DUMMY"],
+  hero_image: "DUMMY",
+  hero_description: "DUMMY",
+  hero_short_description: "DUMMY",
   hero_id: 1,
-  hero_first_name: "Deepanshu",
-  hero_last_name: "Gulia",
-  hero_other_words: ["code", "create", "automate", "repeat"],
-  hero_greeting: "Hello, I'm",
+  hero_first_name: "DUMMY",
+  hero_last_name: "DUMMY",
+  hero_other_words: ["DUMMY", "DUMMY", "DUMMY", "DUMMY"],
+  hero_greeting: "DUMMY",
+  hero_misc: {
+    about_section_heading: {
+      index: "00",
+      eyebrow: "DUMMY",
+      title: "DUMMY",
+    },
+  },
 };
 
 const initialState: HeroSectionState = {
@@ -30,15 +33,6 @@ const initialState: HeroSectionState = {
   error: false,
 };
 
-const fetchHeroSectionData = createAsyncThunk(
-  "herosection/fetchData",
-  async (_, { rejectWithValue }) => {
-    const { data, error } = await supabase.from("home_hero").select("*");
-    if (error) return rejectWithValue(error.message);
-    return data[0] || dummyData;
-  },
-);
-
 const herosectionSlice = createSlice({
   name: "herosection",
   initialState,
@@ -46,21 +40,6 @@ const herosectionSlice = createSlice({
     updateHeroSection: (state, action) => {
       state.HeroSection = action.payload;
     },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(fetchHeroSectionData.pending, (state) => {
-        state.loading = true;
-        state.error = false;
-      })
-      .addCase(fetchHeroSectionData.fulfilled, (state, action) => {
-        state.HeroSection = action.payload;
-        state.loading = false;
-      })
-      .addCase(fetchHeroSectionData.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      });
   },
 });
 
