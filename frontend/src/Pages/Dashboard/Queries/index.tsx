@@ -1,6 +1,6 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Inbox, Loader2, RefreshCw, Search } from 'lucide-react';
-import { settingContext } from '@/StateManagement/ContextAPI/SettingContext/SettingContext';
+import { useDashboardUi } from '@/features/dashboardUi/DashboardUi';
 import supabase from '@/Superbase/client';
 
 type Query = { id: string; created_at: string; resend_id: string | null; payload: { name?: string; email?: string; company?: string; type?: string; message?: string } };
@@ -8,7 +8,7 @@ const control = 'rounded-md border border-gray-300 bg-white px-3 py-2 text-sm te
 const pageSize = 20;
 
 export default function Queries() {
-  const { collapsed } = useContext(settingContext);
+  const { collapsed } = useDashboardUi();
   const [search, setSearch] = useState('');
   const [term, setTerm] = useState('');
   const [type, setType] = useState('all');
@@ -16,7 +16,9 @@ export default function Queries() {
   const [refresh, setRefresh] = useState(0);
   const [rows, setRows] = useState<Query[]>([]);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const requestKey = JSON.stringify([page, term, type, refresh]);
+  const [completedKey, setCompletedKey] = useState<string | null>(null);
+  const loading = completedKey !== requestKey;
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -26,8 +28,6 @@ export default function Queries() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError('');
     async function load() {
       try {
         let query = supabase.from('portfolio_contact_requests')
@@ -46,17 +46,18 @@ export default function Queries() {
         if (failure) throw new Error('Unable to load enquiries. Please check your login and try again.');
         const count = matched || 0;
         if (page > 0 && page * pageSize >= count) { setPage(Math.max(0, Math.ceil(count / pageSize) - 1)); return; }
+        setError('');
         setRows(Array.isArray(data) ? data as Query[] : []);
         setTotal(count);
       } catch (failure) {
         if (!cancelled) { setRows([]); setError(failure instanceof Error ? failure.message : 'Unable to load enquiries.'); }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setCompletedKey(requestKey);
       }
     }
     void load();
     return () => { cancelled = true; };
-  }, [page, term, type, refresh]);
+  }, [page, term, type, refresh, requestKey]);
 
   return (
     <main className={`h-full min-w-0 overflow-y-auto bg-background text-gray-800 dark:bg-darkthemebg dark:text-gray-100 ${collapsed ? 'w-[calc(100vw-70px)]' : 'w-[calc(100vw-240px)]'}`}>
