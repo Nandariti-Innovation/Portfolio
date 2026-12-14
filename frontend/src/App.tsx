@@ -1,5 +1,5 @@
 import { Router } from "@/Routers/Router";
-import { ContactModalProvider } from "@/Components/ContactModalProvider";
+import { ContactModalProvider } from "@/components/ContactModalProvider";
 
 const App = () => (
   <ContactModalProvider>
