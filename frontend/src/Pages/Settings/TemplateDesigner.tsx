@@ -70,7 +70,7 @@ function sourceFromData(data: PuckTemplateData) {
 
 export function TemplateDesigner({ original, details, onClose, onSaved }: { original: SectionTemplate | null; details: TemplateDetails; onClose: () => void; onSaved: () => void }) {
   const [sources, setSources] = useState<HomepageSectionConfiguration[]>([]);
-  const [selectedSource, setSelectedSource] = useState("");
+  const [sourceOverride, setSelectedSource] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -101,12 +101,7 @@ export function TemplateDesigner({ original, details, onClose, onSaved }: { orig
   }, [original, sources]);
   const initial = prepared.layout;
 
-  useEffect(() => { if (prepared.failure) setError(prepared.failure); }, [prepared.failure]);
-
-  useEffect(() => {
-    if (initial) setSelectedSource(initial.collection.source_section);
-  }, [initial]);
-
+  const selectedSource = sourceOverride || initial?.collection.source_section || "";
   const source = sources.find((item) => item.section_key === selectedSource) || sources[0];
   const sample: DynamicSection = useMemo(() => ({
     section_key: "template_preview",
@@ -150,7 +145,7 @@ export function TemplateDesigner({ original, details, onClose, onSaved }: { orig
   };
 
   if (loading) return <div className="flex min-h-96 items-center justify-center gap-3 p-8 text-sm text-gray-500"><Loader2 size={18} className="animate-spin"/>Loading section schemas…</div>;
-  if (!initial || !source) return <div className="p-6"><p role="alert" className="text-sm text-red-600">{error || "Create at least one homepage section before designing templates."}</p><button type="button" onClick={close} className="mt-4 rounded-lg border px-4 py-2 text-sm">Close designer</button></div>;
+  if (!initial || !source) return <div className="p-6"><p role="alert" className="text-sm text-red-600">{prepared.failure || error || "Create at least one homepage section before designing templates."}</p><button type="button" onClick={close} className="mt-4 rounded-lg border px-4 py-2 text-sm">Close designer</button></div>;
 
   return <div className="relative h-dvh overflow-hidden bg-white text-gray-900 dark:bg-gray-800">
     {error && <p role="alert" className="absolute left-1/2 top-16 z-[110] w-[min(760px,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 shadow-lg">{error}</p>}

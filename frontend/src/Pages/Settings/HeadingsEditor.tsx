@@ -1,3 +1,4 @@
+import { useAsyncLoad } from "@/Hooks/useAsyncLoad";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, Check, Database, Loader2, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import supabase from "@/Superbase/client";
@@ -34,13 +35,14 @@ export const HeadingsEditor = ({ onUnsavedChange }: { onUnsavedChange: (unsaved:
   const [schemaDirty, setSchemaDirty] = useState(false);
   const [templates, setTemplates] = useState<SchemaEditorTemplate[]>([]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const fetchHeadings = useCallback(async (signal?: AbortSignal) => {
+
     const [{ data, error: failure }, templateResult] = await Promise.all([
       supabase.from("settings").select(columns).eq("setting_name", "headings").single(),
       supabase.from("section_templates").select("template_key,display_name,description,layout_key,layout_definition,slots,is_builtin,is_published,reference_section_key,display_fields"),
     ]);
+    if (signal?.aborted) return false;
+    setError("");
     if (templateResult.error) { setError(templateResult.error.message); setLoading(false); return false; }
     setTemplates((templateResult.data || []) as SchemaEditorTemplate[]);
     if (failure || !data) {
@@ -71,7 +73,12 @@ export const HeadingsEditor = ({ onUnsavedChange }: { onUnsavedChange: (unsaved:
     return true;
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useAsyncLoad(fetchHeadings);
+  const load = () => {
+    setLoading(true);
+    setError("");
+    return fetchHeadings();
+  };
   const changed = !!saved && JSON.stringify(draft) !== JSON.stringify(saved.setting_object);
   const hasUnsavedWork = changed || newSectionDirty || schemaDirty;
   useEffect(() => { onUnsavedChange(hasUnsavedWork); return () => onUnsavedChange(false); }, [hasUnsavedWork, onUnsavedChange]);
@@ -262,7 +269,7 @@ export const HeadingsEditor = ({ onUnsavedChange }: { onUnsavedChange: (unsaved:
       onDirtyChange={setNewSectionDirty} onCreated={async (key) => {
         const loaded = await load();
         if (loaded) { setSelected(key); setNotice(`“${key}” has been created. It remains inactive until a template is assigned.`); }
-      }}/>} {schemaEditing && section && <SectionSchemaEditor open section={section} templates={templates} onOpenChange={setSchemaEditing} onDirtyChange={setSchemaDirty}
-      onUpdated={async () => { const loaded = await load(); if (loaded) setNotice(`The data fields for “${section.section_key}” were updated.`); }}/>} {deletingSection && section && <DeleteSectionDialog open section={section} onOpenChange={setDeletingSection}
+      }}/>} {schemaEditing && section && <SectionSchemaEditor key={section.section_key} open section={section} templates={templates} onOpenChange={setSchemaEditing} onDirtyChange={setSchemaDirty}
+      onUpdated={async () => { const loaded = await load(); if (loaded) setNotice(`The data fields for “${section.section_key}” were updated.`); }}/>} {deletingSection && section && <DeleteSectionDialog key={section.section_key} open section={section} onOpenChange={setDeletingSection}
       onDeleted={async () => { const deletedKey = section.section_key; const loaded = await load(); if (loaded) setNotice(`“${deletedKey}” and all of its connected resources were deleted.`); }}/>}</section>;
 };

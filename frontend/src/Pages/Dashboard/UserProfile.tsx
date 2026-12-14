@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useAsyncLoad } from "@/Hooks/useAsyncLoad";
+import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Ban, KeyRound, Laptop, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
 import supabase from "@/Superbase/client";
@@ -10,8 +11,19 @@ export default function UserProfile({ userId }: { userId: string }) {
   const navigate=useNavigate();const [detail,setDetail]=useState<Detail|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [action,setAction]=useState<"reset"|"disable"|"delete"|null>(null),[confirmation,setConfirmation]=useState("");
   const [removeMethod,setRemoveMethod]=useState<{type:"factor"|"passkey";id:string;name:string}|null>(null);
-  const load=useCallback(async()=>{if(!userId)return;setError("");try{setDetail(await userService<Detail>({action:"get_user",user_id:userId}));}catch(f){setError(await functionError(f));}},[userId]);
-  useEffect(()=>{void load()},[load]);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    if (!userId) return;
+    try {
+      const result = await userService<Detail>({ action: "get_user", user_id: userId });
+      if (signal?.aborted) return;
+      setError("");
+      setDetail(result);
+    } catch (failure) {
+      const message = await functionError(failure);
+      if (!signal?.aborted) setError(message);
+    }
+  }, [userId]);
+  useAsyncLoad(load);
   async function run(work:()=>Promise<unknown>,success:string){setBusy(true);setError("");try{await work();setNotice(success);setAction(null);setRemoveMethod(null);setConfirmation("");await load();}catch(f){setError(await functionError(f));}finally{setBusy(false);}}
   if(!detail)return <div className="p-8 text-sm text-gray-500">{error||"Loading user profile…"}</div>;
   const {user,membership,role,roles,permissions,factors,passkeys}=detail;const protectedUser=membership.role_key==="superadmin";const name=membership.display_name||user.email||"Dashboard user";

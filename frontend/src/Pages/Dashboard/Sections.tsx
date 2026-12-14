@@ -1,3 +1,4 @@
+import { useAsyncLoad } from "@/Hooks/useAsyncLoad";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Loader2, Plus, Trash2 } from "lucide-react";
@@ -38,14 +39,15 @@ export default function SectionsDashboard() {
     void load(); return () => { cancelled = true; };
   }, []);
 
-  const loadRows = useCallback(async () => {
+  const loadRows = useCallback(async (signal?: AbortSignal) => {
     if (!section) return;
     const result = await supabase.from(section.table_name).select("*").order("display_order").limit(100);
+    if (signal?.aborted) return;
     if (result.error) setError(result.error.message);
     else { setRows((result.data || []) as Row[]); setError(""); }
   }, [section]);
 
-  useEffect(() => { void loadRows(); }, [loadRows]);
+  useAsyncLoad(loadRows);
 
   const save = async () => {
     if (!draft || !section) return;

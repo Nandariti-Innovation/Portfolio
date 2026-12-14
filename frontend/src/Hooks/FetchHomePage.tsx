@@ -6,7 +6,7 @@ import { setNavbarData } from "@/StateManagement/Redux/slices/navbar";
 import { addSkills } from "@/StateManagement/Redux/slices/skills";
 import { updateSocialList } from "@/StateManagement/Redux/slices/socials";
 import type { DynamicHomepage } from "@/features/homepageSections/templates";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 
 const CACHE_KEY = "portfolio-homepage-payload-v2";
@@ -107,19 +107,19 @@ function applyHomepagePayload(dispatch: AppDispatch, payload: HomepagePayload) {
 
 export const useFetchHomePage = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const cached = useRef(readBrowserCache());
-  const [pageDataLoading, setPageDataLoading] = useState(!cached.current);
+  const [cached] = useState(readBrowserCache);
+  const [pageDataLoading, setPageDataLoading] = useState(!cached);
 
   useEffect(() => {
     let active = true;
-    if (cached.current) applyHomepagePayload(dispatch, cached.current.payload);
+    if (cached) applyHomepagePayload(dispatch, cached.payload);
 
     void requestHomepagePayload()
       .then((payload) => {
         if (active) applyHomepagePayload(dispatch, payload);
       })
       .catch((error: unknown) => {
-        if (!cached.current) console.error("Error fetching homepage data:", error);
+        if (!cached) console.error("Error fetching homepage data:", error);
       })
       .finally(() => {
         if (active) setPageDataLoading(false);
@@ -128,7 +128,7 @@ export const useFetchHomePage = () => {
     return () => {
       active = false;
     };
-  }, [dispatch]);
+  }, [dispatch, cached]);
 
   return { pageDataLoading };
 };

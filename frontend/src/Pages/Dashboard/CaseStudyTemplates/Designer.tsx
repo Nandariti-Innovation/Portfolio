@@ -58,7 +58,7 @@ export default function Designer({ original, onClose, onSaved }: { original: Cas
   const [published, setPublished] = useState(original?.is_published ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const editorConfig = useMemo(config, []);
+  const editorConfig = useMemo(() => config(), []);
   const initial = useMemo(() => original?.layout ?? newCaseLayout(), [original]);
   const save = async (data: Omit<typeof initial, 'schema_version'>) => {
     if (!/^[a-z][a-z0-9_]{0,63}$/.test(key) || !name.trim() || name.length > 120 || description.length > 500) {

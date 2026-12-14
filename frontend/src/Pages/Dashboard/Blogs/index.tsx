@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useAsyncLoad } from "@/Hooks/useAsyncLoad";
+import { useCallback, useMemo, useState } from "react";
 import {
   Archive,
   BookOpenText,
@@ -34,16 +35,22 @@ export default function Blogs() {
   const [workingId, setWorkingId] = useState("");
   const [error, setError] = useState("");
 
-  const load = async () => {
-    setLoading(true);
-    setError("");
+  const fetchBlogs = useCallback(async (signal?: AbortSignal) => {
     const { data, error: failure } = await supabase.from("blogs").select(selectedColumns).order("updated_at", { ascending: false }).limit(500);
+    if (signal?.aborted) return;
+    setError("");
     if (failure) { setBlogs([]); setError(failure.message); }
     else setBlogs((data || []) as BlogListItem[]);
     setLoading(false);
-  };
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useAsyncLoad(fetchBlogs);
+
+  const load = () => {
+    setLoading(true);
+    setError("");
+    return fetchBlogs();
+  };
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();

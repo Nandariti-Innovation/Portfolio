@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Dialog } from "radix-ui";
 import { Loader2, Mail, UserPlus, X } from "lucide-react";
 import type { Role } from "@/features/dashboardUsers/api";
@@ -6,7 +6,6 @@ import type { Role } from "@/features/dashboardUsers/api";
 type Props = { open: boolean; roles: Role[]; busy: boolean; onOpenChange: (open: boolean) => void; onSubmit: (email: string, role: string) => Promise<void> };
 export function InviteUserDialog({ open, roles, busy, onOpenChange, onSubmit }: Props) {
   const [email, setEmail] = useState(""); const [role, setRole] = useState("blank");
-  useEffect(() => { if (open) { setEmail(""); setRole("blank"); } }, [open]);
   async function submit(event: FormEvent) { event.preventDefault(); await onSubmit(email.trim(), role); }
   return <Dialog.Root open={open} onOpenChange={onOpenChange}><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[90] bg-slate-950/70 backdrop-blur-sm"/>
     <Dialog.Content className="fixed left-1/2 top-1/2 z-[100] w-[min(500px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-[#1c293c]">

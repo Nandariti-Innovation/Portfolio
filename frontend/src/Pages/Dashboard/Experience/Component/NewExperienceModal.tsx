@@ -10,7 +10,7 @@ import supabase from "@/Superbase/client";
 import { formatDate } from "@/Utils/helperFunc";
 import { AlertTriangle, AlignLeft, BookType, BriefcaseBusiness, CircleX, Clock, Loader2, MapPin, Pen } from "lucide-react";
 import { AlertDialog, Dialog } from "radix-ui";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 const emptyExperience: ExperienceType = { work_company_name: "", work_start_date: formatDate(new Date()), work_end_date: formatDate(new Date()), work_location: "", work_designation: "", work_roles_responsibility: [""], work_tech_stack: [], work_type: "full-time", work_short_description: "" };
@@ -18,8 +18,8 @@ const emptyExperience: ExperienceType = { work_company_name: "", work_start_date
 export const NewExperienceModal: React.FC<NewExperienceModalProps> = ({ initialData = emptyExperience, isUpdating = false }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { skills } = useSelector((state: RootState) => state.skills);
-  const [data, setData] = useState<ExperienceType>(initialData);
-  const [currentRole, setCurrentRole] = useState(!initialData.work_end_date);
+  const [data, setData] = useState<ExperienceType>(() => ({ ...initialData, work_end_date: initialData.work_end_date || null }));
+  const currentRole = data.work_end_date == null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -39,7 +39,6 @@ export const NewExperienceModal: React.FC<NewExperienceModalProps> = ({ initialD
     finish();
   };
 
-  useEffect(() => setData((current) => ({ ...current, work_end_date: currentRole ? null : current.work_end_date || formatDate(new Date()) })), [currentRole]);
   return <Dialog.Portal>
     <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm data-[state=open]:animate-overlayShow"/>
     <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[min(820px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl outline-none dark:border-gray-700 dark:bg-gray-800 data-[state=open]:animate-contentShow">
@@ -47,7 +46,7 @@ export const NewExperienceModal: React.FC<NewExperienceModalProps> = ({ initialD
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
           <section className="grid gap-4 md:grid-cols-2"><ProjectFormInput heading="Company" placeholder="Company name" icon={<BriefcaseBusiness size={18}/>} inputName="work_company_name" projectTitle={data.work_company_name} updateTitle={(value) => setData((current) => ({...current,work_company_name:value}))} isRequired/><ProjectFormInput heading="Job title" placeholder="Your role" icon={<Pen size={18}/>} inputName="work_designation" projectTitle={data.work_designation} updateTitle={(value) => setData((current) => ({...current,work_designation:value}))} isRequired/><ProjectFormSelect selectedValue={data.work_type} heading="Employment type" list={["full-time","part-time","freelance"]} inputName="work_type" updateSelect={(value) => setData((current) => ({...current,work_type:value as ExperienceType["work_type"]}))} icon={<BookType size={18}/>} isRequired/><ProjectFormInput heading="Location" placeholder="City or remote" icon={<MapPin size={18}/>} inputName="work_location" projectTitle={data.work_location} updateTitle={(value) => setData((current) => ({...current,work_location:value}))} isRequired/></section>
-          <section className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/50"><label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-200"><input type="checkbox" checked={currentRole} onChange={(e) => setCurrentRole(e.target.checked)} className="size-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"/>I currently work here</label><div className="mt-4 grid gap-4 sm:grid-cols-2"><ProjectFormInput heading="Start date" placeholder="Start date" inputName="work_start_date" projectTitle={data.work_start_date} icon={<Clock size={18}/>} isRequired updateTitle={(value) => setData((current) => ({...current,work_start_date:value}))} inputType="date"/>{!currentRole && <ProjectFormInput heading="End date" placeholder="End date" inputName="work_end_date" projectTitle={data.work_end_date || formatDate(new Date())} icon={<Clock size={18}/>} isRequired updateTitle={(value) => setData((current) => ({...current,work_end_date:value}))} inputType="date"/>}</div></section>
+          <section className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/50"><label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 dark:text-gray-200"><input type="checkbox" checked={currentRole} onChange={(e) => setData({ ...data, work_end_date: e.target.checked ? null : formatDate(new Date()) })} className="size-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"/>I currently work here</label><div className="mt-4 grid gap-4 sm:grid-cols-2"><ProjectFormInput heading="Start date" placeholder="Start date" inputName="work_start_date" projectTitle={data.work_start_date} icon={<Clock size={18}/>} isRequired updateTitle={(value) => setData((current) => ({...current,work_start_date:value}))} inputType="date"/>{!currentRole && <ProjectFormInput heading="End date" placeholder="End date" inputName="work_end_date" projectTitle={data.work_end_date || formatDate(new Date())} icon={<Clock size={18}/>} isRequired updateTitle={(value) => setData((current) => ({...current,work_end_date:value}))} inputType="date"/>}</div></section>
           <ProjectDescription heading="Short description" placeholder="A short summary of this role" icon={<AlignLeft size={18}/>} projectdescription={data.work_short_description || ""} updatedescription={(value) => setData((current) => ({...current,work_short_description:value}))}/>
           <ProjectFeatures heading="Roles and responsibilities" list={data.work_roles_responsibility} updateFeatures={(value) => setData((current) => ({...current,work_roles_responsibility:value}))}/>
           <ProjectTechStack skillsList={skills} selectedSkills={data.work_tech_stack} updateTechStack={(value) => setData((current) => ({...current,work_tech_stack:value}))}/>

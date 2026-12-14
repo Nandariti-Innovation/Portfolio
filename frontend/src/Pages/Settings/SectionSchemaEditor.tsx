@@ -59,7 +59,6 @@ export function SectionSchemaEditor({ open, section, templates, onOpenChange, on
   const [error, setError] = useState("");
   const dirty = JSON.stringify(fields) !== JSON.stringify(initial);
 
-  useEffect(() => { if (open) { setFields(initial); setError(""); } }, [initial, open]);
   useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false); }, [dirty, onDirtyChange]);
 
   const update = (index: number, patch: Partial<FieldDraft>) => {

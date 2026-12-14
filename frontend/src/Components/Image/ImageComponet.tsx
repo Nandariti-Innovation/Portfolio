@@ -1,24 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { tailwindMerge } from "../../Utils/tailwindMerge";
 import supabase from "@/Superbase/client";
 import { Loader2 } from "lucide-react";
 
 export const ImageComponet: React.FC<propsType> = ({ source, alternative }) => {
-  const [imageLoaded, setImageLoaded] = useState(true);
-  const [imageUrl, setImageUrl] = useState<string>(source);
+  const [finishedUrl, setFinishedUrl] = useState<string | null>(null);
+  const imageUrl = supabase.storage.from("portfolio").getPublicUrl(source).data.publicUrl || source;
 
-  const FetchImageFromSupabase = async (fileName: string) => {
-    const { data } = await supabase.storage
-      .from("portfolio")
-      .getPublicUrl(fileName);
-
-    setImageUrl(data.publicUrl || fileName);
-  };
-
-  useEffect(() => {
-    FetchImageFromSupabase(source);
-  }, [source]);
-
+  const imageLoaded = finishedUrl === imageUrl;
   return (
     <div className="relative h-full w-full">
       {!imageLoaded && (
@@ -33,7 +22,8 @@ export const ImageComponet: React.FC<propsType> = ({ source, alternative }) => {
         )}
         src={imageUrl}
         alt={alternative}
-        onLoad={() => setImageLoaded(true)}
+        onLoad={() => setFinishedUrl(imageUrl)}
+        onError={() => setFinishedUrl(imageUrl)}
       />
     </div>
   );
